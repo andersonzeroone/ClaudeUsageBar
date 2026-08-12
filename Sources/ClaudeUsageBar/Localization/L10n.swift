@@ -47,6 +47,29 @@ enum L10n {
     static var quit: String { pick(pt: "Sair", en: "Quit") }
     static var languageMenuTitle: String { pick(pt: "Idioma", en: "Language") }
 
+    // MARK: Alerts
+
+    static var alertsMenuTitle: String { pick(pt: "Alertas (80% / 95%)", en: "Alerts (80% / 95%)") }
+
+    /// One template per scope, not a shared "Your \(scope) is over..." with
+    /// an interpolated noun — pt-BR needs a different possessive per scope
+    /// ("Sua sessão" is feminine, "Seu uso semanal" is masculine), which a
+    /// single generic template can't express correctly.
+    static func alertBody(scope: AlertScope, threshold: Int, pct: Int) -> String {
+        switch scope {
+        case .session:
+            return pick(
+                pt: "Sua sessão passou de \(threshold)% — está em \(pct)% agora",
+                en: "Your session is over \(threshold)% — now at \(pct)%"
+            )
+        case .weekly:
+            return pick(
+                pt: "Seu uso semanal passou de \(threshold)% — está em \(pct)% agora",
+                en: "Your weekly usage is over \(threshold)% — now at \(pct)%"
+            )
+        }
+    }
+
     // MARK: Errors
 
     static var errorNoKeychain: String {

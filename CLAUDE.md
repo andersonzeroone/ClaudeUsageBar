@@ -54,6 +54,18 @@ exists today:
 - **Localization** (`Localization/`) — `L10n` is every user-facing string in
   one enum namespace; `AppLanguage` is the EN/PT-BR toggle persisted in
   `UserDefaults`, independent of macOS system language.
+- **Notifications** (`Notifications/`) — the only place allowed to fire a
+  native alert. `AlertCenter` shells out to `/usr/bin/osascript` (`display
+  notification`) rather than linking `UserNotifications` — that framework
+  hard-crashes on a bare, unbundled executable like this one
+  (`bundleProxyForCurrentProcess is nil`), and the legacy
+  `NSUserNotificationCenter` doesn't crash but is silently dropped by
+  `usernoted` on macOS 11+ for the same "no registered bundle" reason.
+  `AlertSettings` persists the on/off toggle in `UserDefaults` (thresholds
+  are fixed at 80%/95%, not user-editable — no window/text-input surface
+  exists to edit them). `AlertEvaluator` is a pure function, same style as
+  `Formatting`: given the armed-key set and this refresh's percentages, it
+  returns which crossings are newly due and the updated armed set.
 - **UI** (`UI/`) — the *only* layer allowed to touch AppKit state.
   `StatusBarController` is the sole class in the app that mutates anything;
   everything below it is a value type or a stateless enum namespace.
@@ -66,7 +78,11 @@ Control flow: `App.swift` (`@main`, `NSApplicationDelegate`) creates the one
 credentials, calls the usage API, and re-renders. `applyRender()` redraws
 from cached `currentIcon`/`currentTitle`/`currentContent` state so a plain
 language switch (`selectLanguage`) redraws instantly without a network round
-trip. `refresh()` guards against overlap with `isRefreshing`.
+trip. `refresh()` guards against overlap with `isRefreshing`. On a
+successful fetch it also calls `checkAlerts`, which runs `AlertEvaluator`
+against the refresh-cycle `armedAlerts` set (kept in `StatusBarController`
+for the same reason as `isRefreshing` — it's per-cycle state, not a value
+type) and fires `AlertCenter.notify` for anything newly due.
 
 When adding a feature, put it in the layer that matches its job rather than
 extending `StatusBarController` — e.g. a new formatted string goes in

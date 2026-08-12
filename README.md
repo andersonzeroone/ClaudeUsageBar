@@ -29,6 +29,10 @@ icon that updates on its own.
 - **Account identity at a glance** — display name, email, organization, and
   plan (e.g. `Pro`, `Max 5x`, `Max 20x`) shown at the top of the dropdown.
 - **Session (5h) and weekly (7d) usage bars**, each with a countdown to reset.
+- **Alerts** — a native macOS notification the moment session or weekly usage
+  crosses 80% or 95% (e.g. _"Your session is over 80% — now at 82%"_).
+  Re-arms automatically once usage drops back below a threshold (after a
+  reset). Toggle on/off from the dropdown — thresholds are fixed for now.
 - **Auto-refresh every 60 seconds**, plus a manual "Refresh now" menu item.
 - **No Dock icon** — pure menu bar utility (`LSUIElement` behavior via
   `NSApplication.ActivationPolicy.accessory`).
@@ -150,6 +154,11 @@ no `sudo`, no system-wide changes, fully reversible.
 - **Nothing is sent anywhere except Anthropic's own API**, using your own
   existing OAuth token — the same one the `claude` CLI already uses.
 - **Nothing is written to disk.** No cache, no log file, no local database.
+  The one exception is the alerts on/off toggle, kept in the standard macOS
+  preferences store (`UserDefaults`/`defaults`) — same place `AppLanguage`
+  already lives, not a file this app manages itself.
+- Alerts fire via `osascript -e 'display notification'` (a built-in macOS
+  tool), not a third-party library — see `CLAUDE.md` for why.
 - **Nothing is hardcoded or embedded per-user.** The OAuth `client_id` in the
   source is Anthropic's public Claude Code CLI client ID (not a secret — it's
   the same one the official CLI ships with, used with the standard OAuth

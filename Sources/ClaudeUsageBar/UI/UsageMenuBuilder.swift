@@ -40,7 +40,8 @@ enum UsageMenuBuilder {
         target: AnyObject,
         refreshAction: Selector,
         quitAction: Selector,
-        languageAction: Selector
+        languageAction: Selector,
+        alertsAction: Selector
     ) -> NSMenu {
         let menu = NSMenu()
 
@@ -153,6 +154,11 @@ enum UsageMenuBuilder {
         }
         languageItem.submenu = languageMenu
         menu.addItem(languageItem)
+
+        let alertsItem = NSMenuItem(title: L10n.alertsMenuTitle, action: alertsAction, keyEquivalent: "")
+        alertsItem.target = target
+        alertsItem.state = AlertSettings.enabled ? .on : .off
+        menu.addItem(alertsItem)
 
         let refreshItem = NSMenuItem(title: L10n.refreshNow, action: refreshAction, keyEquivalent: "r")
         refreshItem.target = target

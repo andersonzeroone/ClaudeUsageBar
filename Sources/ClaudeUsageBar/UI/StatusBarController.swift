@@ -10,6 +10,12 @@ final class StatusBarController: NSObject {
     private var userAgent = AnthropicUsageAPI.fallbackUserAgent
     private var isRefreshing = false
 
+    /// `"<scope>:<threshold>"` keys already notified for the current
+    /// crossing — see `AlertEvaluator`. Lives here, not in a dedicated
+    /// class, for the same reason `isRefreshing` does: it's refresh-cycle
+    /// state, and `StatusBarController` is the one place allowed to mutate.
+    private var armedAlerts = Set<String>()
+
     /// Last rendered state, kept around so switching languages can redraw
     /// the menu instantly without a network round trip.
     private var currentIcon: NSImage?
@@ -46,6 +52,11 @@ final class StatusBarController: NSObject {
         applyRender()
     }
 
+    @objc private func toggleAlerts() {
+        AlertSettings.enabled.toggle()
+        applyRender()
+    }
+
     private func refresh() async {
         guard !isRefreshing else { return }
         isRefreshing = true
@@ -65,6 +76,8 @@ final class StatusBarController: NSObject {
         switch await AnthropicUsageAPI.fetchUsage(accessToken: credentials.accessToken, userAgent: userAgent) {
         case .success(let usage):
             let fiveHourPct = UsageFormatter.percent(usage.fiveHour?.utilization)
+            let sevenDayPct = UsageFormatter.percent(usage.sevenDay?.utilization)
+            checkAlerts(sessionPct: fiveHourPct, weeklyPct: sevenDayPct)
             render(
                 icon: MenuBarIcon.usageGauge(percent: fiveHourPct),
                 title: " \(fiveHourPct)%",
@@ -81,6 +94,23 @@ final class StatusBarController: NSObject {
                 icon: MenuBarIcon.warning(),
                 title: " —",
                 content: MenuContent(account: account, credentials: credentials, error: .fetchFailed)
+            )
+        }
+    }
+
+    /// Notifies for any newly-crossed threshold, skipped entirely while
+    /// alerts are off — `armedAlerts` is simply left untouched in that case,
+    /// so a crossing that happened while muted still notifies once the user
+    /// turns alerts back on, but a crossing already notified before muting
+    /// doesn't fire again just because it's still above the threshold.
+    private func checkAlerts(sessionPct: Int, weeklyPct: Int) {
+        guard AlertSettings.enabled else { return }
+        let (newArmed, due) = AlertEvaluator.evaluate(armed: armedAlerts, sessionPct: sessionPct, weeklyPct: weeklyPct)
+        armedAlerts = newArmed
+        for notification in due {
+            AlertCenter.notify(
+                title: "ClaudeUsageBar",
+                body: L10n.alertBody(scope: notification.scope, threshold: notification.threshold, pct: notification.pct)
             )
         }
     }
@@ -102,7 +132,8 @@ final class StatusBarController: NSObject {
             target: self,
             refreshAction: #selector(refreshNow),
             quitAction: #selector(quit),
-            languageAction: #selector(selectLanguage(_:))
+            languageAction: #selector(selectLanguage(_:)),
+            alertsAction: #selector(toggleAlerts)
         )
     }
 }
