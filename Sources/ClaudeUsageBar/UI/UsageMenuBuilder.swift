@@ -129,6 +129,21 @@ enum UsageMenuBuilder {
             addLabel(line)
         }
 
+        /// Embeds a `HeatmapView` the same way `addLabel` embeds text — a
+        /// disabled `NSMenuItem` whose `view` is a custom `NSView`, since
+        /// `NSMenu` has no native way to show anything but text/images.
+        func addHeatmap(_ days: [Int]) {
+            let contentWidth = rowWidth - rowIndent * 2
+            let heatmap = HeatmapView(days: days, width: contentWidth)
+            let container = NSView(frame: NSRect(x: 0, y: 0, width: rowWidth, height: heatmap.frame.height + 6))
+            heatmap.frame.origin = NSPoint(x: rowIndent, y: 3)
+            container.addSubview(heatmap)
+            let item = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            item.view = container
+            menu.addItem(item)
+        }
+
         if let account = content.account {
             addPrimary(account.displayName ?? L10n.accountFallbackName, bold: true)
             if let email = account.emailAddress { addSecondary(email) }
@@ -173,6 +188,10 @@ enum UsageMenuBuilder {
             ))
             if local.tokensPerMinute > 0 {
                 addSecondary(L10n.throughputLine(UsageFormatter.compactTokens(local.tokensPerMinute)))
+            }
+            if local.days30.contains(where: { $0 > 0 }) {
+                addSecondary(L10n.last30DaysTitle)
+                addHeatmap(local.days30)
             }
         }
 
