@@ -28,6 +28,38 @@ enum L10n {
         pick(pt: "Atualizado às \(time)", en: "Updated at \(time)")
     }
 
+    // MARK: Local usage (from ~/.claude/projects logs)
+
+    static var modelUnknown: String { pick(pt: "Desconhecido", en: "Unknown") }
+    static var byModelTitle: String { pick(pt: "Por modelo · 7 dias", en: "By model · 7 days") }
+    static var noLocalUsageData: String { pick(pt: "Sem dados locais de uso.", en: "No local usage data.") }
+    static func todayMonthLine(today: String, month: String) -> String {
+        pick(pt: "Hoje: \(today) · Mês: \(month) tok", en: "Today: \(today) · Month: \(month) tok")
+    }
+    static func throughputLine(_ rate: String) -> String {
+        pick(pt: "\(rate) tok/min", en: "\(rate) tok/min")
+    }
+    static func activityLabel(_ activity: ClaudeActivity) -> String {
+        switch activity {
+        case .editing: return pick(pt: "editando", en: "editing")
+        case .reading: return pick(pt: "lendo", en: "reading")
+        case .running: return pick(pt: "rodando", en: "running")
+        case .researching: return pick(pt: "pesquisando", en: "researching")
+        case .delegating: return pick(pt: "delegando", en: "delegating")
+        case .planning: return pick(pt: "planejando", en: "planning")
+        case .waiting: return pick(pt: "aguardando", en: "waiting")
+        case .working: return pick(pt: "trabalhando", en: "working")
+        }
+    }
+    static func statusLine(_ activity: String) -> String { "● \(activity)" }
+    static func statusLabel(_ status: LocalUsageSnapshot.ActivityStatus) -> String {
+        switch status {
+        case .active(let activity): return activityLabel(activity)
+        case .idle: return pick(pt: "parado", en: "idle")
+        case .sleeping: return pick(pt: "dormindo", en: "sleeping")
+        }
+    }
+
     // MARK: Reset countdown (used by UsageFormatter)
 
     static var resetNow: String { pick(pt: "agora", en: "now") }

@@ -52,6 +52,18 @@ enum UsageFormatter {
         return L10n.resetAt(relative: relative, clock: clockFormat.string(from: date))
     }
 
+    /// `1_600_000 -> "1.6M"`, `234_000 -> "234K"`, `950 -> "950"` — token
+    /// counts read straight off local logs run into the millions, so a raw
+    /// integer would dominate the row.
+    static func compactTokens(_ n: Int) -> String {
+        let value = Double(n)
+        switch abs(n) {
+        case 1_000_000...: return String(format: "%.1fM", value / 1_000_000)
+        case 1_000...: return String(format: "%.0fK", value / 1_000)
+        default: return String(n)
+        }
+    }
+
     static func textBar(_ pct: Int, width: Int = 12) -> String {
         let (filled, empty) = textBarComponents(pct, width: width)
         return filled + empty

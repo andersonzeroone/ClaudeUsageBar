@@ -27,6 +27,7 @@ struct MenuContent {
     var credentials: OAuthCredentials?
     var usage: UsageResponse?
     var error: UsageErrorReason?
+    var localUsage: LocalUsageSnapshot?
 }
 
 /// Builds the `NSMenu` shown when the status item is clicked. Pure
@@ -113,6 +114,21 @@ enum UsageMenuBuilder {
             addLabel(line, minHeight: 22)
         }
 
+        /// A "Sonnet 5   1.6M tok" row for the by-model breakdown — plain
+        /// text, unlike `addUsageLine`, since there's no single 100%-budget
+        /// denominator to draw a bar against here.
+        func addModelLine(label: String, tokens: Int) {
+            let line = NSMutableAttributedString(string: label, attributes: [
+                .font: NSFont.systemFont(ofSize: 12),
+                .foregroundColor: NSColor.labelColor,
+            ])
+            line.append(NSAttributedString(string: "  \(UsageFormatter.compactTokens(tokens)) tok", attributes: [
+                .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .regular),
+                .foregroundColor: NSColor.secondaryLabelColor,
+            ]))
+            addLabel(line)
+        }
+
         if let account = content.account {
             addPrimary(account.displayName ?? L10n.accountFallbackName, bold: true)
             if let email = account.emailAddress { addSecondary(email) }
@@ -122,6 +138,9 @@ enum UsageMenuBuilder {
             addSecondary(L10n.accountUnknownDetail)
         }
         addSecondary(L10n.plan(content.credentials?.planLabel ?? L10n.planUnknown))
+        if let local = content.localUsage, let status = local.status {
+            addSecondary(L10n.statusLine(L10n.statusLabel(status)))
+        }
         menu.addItem(.separator())
 
         if content.loading {
@@ -138,6 +157,23 @@ enum UsageMenuBuilder {
             addSecondary(L10n.resetsLine(UsageFormatter.resetDescription(usage.sevenDay?.resetsAt)))
         } else {
             addSecondary(L10n.noUsageData)
+        }
+
+        if let local = content.localUsage, !local.byModel.isEmpty || local.monthTokens > 0 {
+            menu.addItem(.separator())
+            if !local.byModel.isEmpty {
+                addSecondary(L10n.byModelTitle)
+                for entry in local.byModel {
+                    addModelLine(label: entry.label, tokens: entry.tokens)
+                }
+            }
+            addSecondary(L10n.todayMonthLine(
+                today: UsageFormatter.compactTokens(local.todayTokens),
+                month: UsageFormatter.compactTokens(local.monthTokens)
+            ))
+            if local.tokensPerMinute > 0 {
+                addSecondary(L10n.throughputLine(UsageFormatter.compactTokens(local.tokensPerMinute)))
+            }
         }
 
         menu.addItem(.separator())

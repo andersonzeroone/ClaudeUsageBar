@@ -62,18 +62,25 @@ final class StatusBarController: NSObject {
         isRefreshing = true
         defer { isRefreshing = false }
 
+        // Runs concurrently with the credential read + network fetch below —
+        // it's a local file scan, entirely independent of login state, so
+        // it shouldn't add latency on top of the API round trip.
+        async let localUsageTask = JSONLScanner.shared.scan()
+
         let account = CredentialsStore.readAccount()
 
         guard let credentials = CredentialsStore.readOAuthCredentials() else {
             render(
                 icon: MenuBarIcon.warning(),
                 title: " —",
-                content: MenuContent(account: account, error: .noKeychainCredentials)
+                content: MenuContent(account: account, error: .noKeychainCredentials, localUsage: await localUsageTask)
             )
             return
         }
 
-        switch await AnthropicUsageAPI.fetchUsage(accessToken: credentials.accessToken, userAgent: userAgent) {
+        let usageResult = await AnthropicUsageAPI.fetchUsage(accessToken: credentials.accessToken, userAgent: userAgent)
+        let localUsage = await localUsageTask
+        switch usageResult {
         case .success(let usage):
             let fiveHourPct = UsageFormatter.percent(usage.fiveHour?.utilization)
             let sevenDayPct = UsageFormatter.percent(usage.sevenDay?.utilization)
@@ -81,19 +88,19 @@ final class StatusBarController: NSObject {
             render(
                 icon: MenuBarIcon.usageGauge(percent: fiveHourPct),
                 title: " \(fiveHourPct)%",
-                content: MenuContent(account: account, credentials: credentials, usage: usage)
+                content: MenuContent(account: account, credentials: credentials, usage: usage, localUsage: localUsage)
             )
         case .failure(.unauthorized):
             render(
                 icon: MenuBarIcon.warning(),
                 title: " —",
-                content: MenuContent(account: account, credentials: credentials, error: .sessionExpired)
+                content: MenuContent(account: account, credentials: credentials, error: .sessionExpired, localUsage: localUsage)
             )
         case .failure:
             render(
                 icon: MenuBarIcon.warning(),
                 title: " —",
-                content: MenuContent(account: account, credentials: credentials, error: .fetchFailed)
+                content: MenuContent(account: account, credentials: credentials, error: .fetchFailed, localUsage: localUsage)
             )
         }
     }
