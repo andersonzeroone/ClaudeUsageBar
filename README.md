@@ -1,9 +1,9 @@
 # ClaudeUsageBar
 
 A tiny, native macOS menu bar app that shows who you're logged in as with
-[Claude Code](https://claude.com/claude-code) and how much of your usage
-window you've burned through — session (5h) and weekly — without opening a
-terminal or the Claude Console.
+[Claude Code](https://claude.com/claude-code), how much of your usage window
+you've burned through — session (5h) and weekly — and a local breakdown of
+where your tokens went, without opening a terminal or the Claude Console.
 
 No Electron, no background daemon, no third-party dependencies. A small
 Swift Package (`swift build`), running as a plain `NSStatusItem`.
@@ -33,6 +33,12 @@ icon that updates on its own.
   crosses 80% or 95% (e.g. _"Your session is over 80% — now at 82%"_).
   Re-arms automatically once usage drops back below a threshold (after a
   reset). Toggle on/off from the dropdown — thresholds are fixed for now.
+- **Local usage analytics**, read from `~/.claude/projects` session logs
+  (everything the live API doesn't report): a by-model token breakdown over
+  the last 7 days, today/month totals, tokens/min throughput, a live status
+  line (`● editing`, `● running`, `● idle`, `● sleeping`, ...) inferred from
+  your most recent tool call, and a 30-day heatmap (green = light, red =
+  heavy).
 - **Auto-refresh every 60 seconds**, plus a manual "Refresh now" menu item.
 - **No Dock icon** — pure menu bar utility (`LSUIElement` behavior via
   `NSApplication.ActivationPolicy.accessory`).
@@ -43,7 +49,7 @@ icon that updates on its own.
 
 ## How it works
 
-The app reads two things that are already on your Mac, both **read-only**:
+The app reads three things that are already on your Mac, all **read-only**:
 
 1. **Account identity** — `~/.claude.json` → the `oauthAccount` object that
    the Claude Code CLI writes after you log in (`displayName`, `emailAddress`,
@@ -52,6 +58,12 @@ The app reads two things that are already on your Mac, both **read-only**:
    named `Claude Code-credentials`, which is exactly what `claude` itself
    reads and writes. Retrieved via the built-in `/usr/bin/security` tool —
    no third-party Keychain library.
+3. **Session logs** — `~/.claude/projects/**/*.jsonl`, the same logs
+   `claude` itself writes as you work. Parsed line-by-line (results cached
+   by file mtime/size, so a 60s poll doesn't re-read everything every time)
+   to derive the by-model breakdown, today/month totals, throughput, the
+   30-day heatmap, and the current-activity status line — none of which the
+   live API reports.
 
 With that access token, it calls the same (undocumented, but stable) endpoint
 the official CLI uses:
@@ -84,28 +96,40 @@ ClaudeUsageBar/
     ├── Models/
     │   ├── ClaudeAccount.swift      # ~/.claude.json → oauthAccount
     │   ├── OAuthCredentials.swift   # Keychain credential shape + plan label
-    │   └── UsageResponse.swift      # /api/oauth/usage response shape
+    │   ├── UsageResponse.swift      # /api/oauth/usage response shape
+    │   ├── LocalLogEntry.swift      # session-log line shapes (Decodable)
+    │   └── LocalUsageSnapshot.swift # aggregated local-analytics result
     ├── Credentials/
     │   ├── CredentialsStore.swift   # read-only Keychain + ~/.claude.json access
     │   └── ClaudeCLI.swift          # shells out to `claude --version`
     ├── Networking/
     │   └── AnthropicUsageAPI.swift  # usage fetch + token refresh
+    ├── LocalLogs/
+    │   ├── JSONLScanner.swift       # actor: parses + caches session logs
+    │   └── ActivityDetector.swift   # pure: last tool_use -> current activity
     ├── Formatting/
-    │   └── UsageFormatter.swift     # pure percent/date/text-bar formatting
+    │   ├── UsageFormatter.swift     # pure percent/date/text-bar formatting
+    │   └── ModelLabel.swift         # pure: raw model id -> friendly label
     ├── Localization/
     │   ├── AppLanguage.swift        # EN / PT-BR toggle, persisted in UserDefaults
     │   └── L10n.swift               # every user-facing string, in one place
+    ├── Notifications/
+    │   ├── AlertCenter.swift        # fires notifications via osascript
+    │   ├── AlertSettings.swift      # on/off toggle, persisted in UserDefaults
+    │   └── AlertEvaluator.swift     # pure: which thresholds are newly due
     └── UI/
         ├── MenuBarIcon.swift        # SF Symbol gauge rendering
+        ├── HeatmapView.swift        # hand-drawn 30-day usage grid
         ├── UsageMenuBuilder.swift   # NSMenu construction (pure function of state)
         └── StatusBarController.swift # NSStatusItem owner, timer, orchestration
 ```
 
-Each layer has one job: `Models` only decode JSON, `Credentials`/`Networking`
-only do I/O, `Formatting` is pure functions, `Localization` is a dictionary
-lookup, and `UI` is the only layer allowed to touch AppKit state.
-`StatusBarController` is the sole piece that mutates anything — everything
-else is a value type or a stateless `enum` namespace.
+Each layer has one job: `Models` only decode JSON, `Credentials`/
+`Networking`/`LocalLogs` only do I/O, `Formatting` is pure functions,
+`Localization` is a dictionary lookup, `Notifications` fires alerts (and
+decides which ones, purely), and `UI` is the only layer allowed to touch
+AppKit state. `StatusBarController` is the sole piece that mutates anything
+— everything else is a value type or a stateless `enum` namespace.
 
 ## Requirements
 
@@ -154,9 +178,9 @@ no `sudo`, no system-wide changes, fully reversible.
 - **Nothing is sent anywhere except Anthropic's own API**, using your own
   existing OAuth token — the same one the `claude` CLI already uses.
 - **Nothing is written to disk.** No cache, no log file, no local database.
-  The one exception is the alerts on/off toggle, kept in the standard macOS
-  preferences store (`UserDefaults`/`defaults`) — same place `AppLanguage`
-  already lives, not a file this app manages itself.
+  The only exceptions are a handful of on/off toggles (alerts, the 30-day
+  heatmap) and the language choice, kept in the standard macOS preferences
+  store (`UserDefaults`/`defaults`), not a file this app manages itself.
 - Alerts fire via `osascript -e 'display notification'` (a built-in macOS
   tool), not a third-party library — see `CLAUDE.md` for why.
 - **Nothing is hardcoded or embedded per-user.** The OAuth `client_id` in the
