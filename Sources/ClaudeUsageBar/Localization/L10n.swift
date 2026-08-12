@@ -83,6 +83,7 @@ enum L10n {
     // MARK: Alerts
 
     static var alertsMenuTitle: String { pick(pt: "Alertas (80% / 95%)", en: "Alerts (80% / 95%)") }
+    static var heatmapMenuTitle: String { pick(pt: "Mapa de 30 dias", en: "30-day heatmap") }
 
     /// One template per scope, not a shared "Your \(scope) is over..." with
     /// an interpolated noun — pt-BR needs a different possessive per scope

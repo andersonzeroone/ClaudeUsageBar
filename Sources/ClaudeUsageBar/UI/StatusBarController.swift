@@ -57,6 +57,11 @@ final class StatusBarController: NSObject {
         applyRender()
     }
 
+    @objc private func toggleHeatmap() {
+        HeatmapSettings.enabled.toggle()
+        applyRender()
+    }
+
     private func refresh() async {
         guard !isRefreshing else { return }
         isRefreshing = true
@@ -140,7 +145,8 @@ final class StatusBarController: NSObject {
             refreshAction: #selector(refreshNow),
             quitAction: #selector(quit),
             languageAction: #selector(selectLanguage(_:)),
-            alertsAction: #selector(toggleAlerts)
+            alertsAction: #selector(toggleAlerts),
+            heatmapAction: #selector(toggleHeatmap)
         )
     }
 }

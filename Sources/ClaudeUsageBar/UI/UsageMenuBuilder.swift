@@ -42,7 +42,8 @@ enum UsageMenuBuilder {
         refreshAction: Selector,
         quitAction: Selector,
         languageAction: Selector,
-        alertsAction: Selector
+        alertsAction: Selector,
+        heatmapAction: Selector
     ) -> NSMenu {
         let menu = NSMenu()
 
@@ -189,7 +190,7 @@ enum UsageMenuBuilder {
             if local.tokensPerMinute > 0 {
                 addSecondary(L10n.throughputLine(UsageFormatter.compactTokens(local.tokensPerMinute)))
             }
-            if local.days30.contains(where: { $0 > 0 }) {
+            if HeatmapSettings.enabled, local.days30.contains(where: { $0 > 0 }) {
                 addSecondary(L10n.last30DaysTitle)
                 addHeatmap(local.days30)
             }
@@ -214,6 +215,11 @@ enum UsageMenuBuilder {
         alertsItem.target = target
         alertsItem.state = AlertSettings.enabled ? .on : .off
         menu.addItem(alertsItem)
+
+        let heatmapItem = NSMenuItem(title: L10n.heatmapMenuTitle, action: heatmapAction, keyEquivalent: "")
+        heatmapItem.target = target
+        heatmapItem.state = HeatmapSettings.enabled ? .on : .off
+        menu.addItem(heatmapItem)
 
         let refreshItem = NSMenuItem(title: L10n.refreshNow, action: refreshAction, keyEquivalent: "r")
         refreshItem.target = target
