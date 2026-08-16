@@ -145,6 +145,25 @@ enum UsageMenuBuilder {
             menu.addItem(item)
         }
 
+        /// "leve ■ ■ ■ ■ ■ pesado" — same four-tier colors `HeatmapView`
+        /// paints, plus the empty-gray for a no-usage day, so the grid's
+        /// color coding doesn't have to be guessed at.
+        func addHeatmapLegend() {
+            let textAttrs: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 11),
+                .foregroundColor: NSColor.tertiaryLabelColor,
+            ]
+            let swatchFont = NSFont.monospacedSystemFont(ofSize: 11, weight: .medium)
+            let line = NSMutableAttributedString(string: "\(L10n.heatmapLegendLow)  ", attributes: textAttrs)
+            let swatchColors = [NSColor.tertiaryLabelColor.withAlphaComponent(0.25)]
+                + [25, 60, 80, 95].map { UsageSeverity.color(for: $0) }
+            for color in swatchColors {
+                line.append(NSAttributedString(string: "■ ", attributes: [.font: swatchFont, .foregroundColor: color]))
+            }
+            line.append(NSAttributedString(string: " \(L10n.heatmapLegendHigh)", attributes: textAttrs))
+            addLabel(line, minHeight: 16)
+        }
+
         if let account = content.account {
             addPrimary(account.displayName ?? L10n.accountFallbackName, bold: true)
             if let email = account.emailAddress { addSecondary(email) }
@@ -193,6 +212,7 @@ enum UsageMenuBuilder {
             if HeatmapSettings.enabled, local.days30.contains(where: { $0 > 0 }) {
                 addSecondary(L10n.last30DaysTitle)
                 addHeatmap(local.days30)
+                addHeatmapLegend()
             }
         }
 

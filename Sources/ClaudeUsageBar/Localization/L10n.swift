@@ -34,6 +34,8 @@ enum L10n {
     static var byModelTitle: String { pick(pt: "Por modelo · 7 dias", en: "By model · 7 days") }
     static var noLocalUsageData: String { pick(pt: "Sem dados locais de uso.", en: "No local usage data.") }
     static var last30DaysTitle: String { pick(pt: "Últimos 30 dias", en: "Last 30 days") }
+    static var heatmapLegendLow: String { pick(pt: "leve", en: "light") }
+    static var heatmapLegendHigh: String { pick(pt: "pesado", en: "heavy") }
     static func todayMonthLine(today: String, month: String) -> String {
         pick(pt: "Hoje: \(today) · Mês: \(month) tok", en: "Today: \(today) · Month: \(month) tok")
     }
