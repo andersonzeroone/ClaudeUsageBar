@@ -26,12 +26,22 @@ enum UsageFormatter {
         return isoWithFractionalSeconds.date(from: isoString) ?? iso.date(from: isoString)
     }
 
-    /// The usage endpoint has been observed returning both a `0...100`
-    /// integer percent and a `0...1` fraction across payloads — normalize.
+    /// `utilization` from `/api/oauth/usage` is already a `0...100` percent
+    /// (confirmed live: a account at "1%" per the CLI's own `/usage` reports
+    /// `utilization: 1.0`, not `0.01`) — round, don't rescale.
+    ///
+    /// A previous version of this function guessed at a `0...1` fraction
+    /// format too (`raw <= 1.0 ? raw * 100 : raw`), which silently turned
+    /// any *real* 0-1% reading into 0-100%: `1.0` (meaning "1%") satisfied
+    /// `raw <= 1.0` and got multiplied into `100`. Low, healthy usage was
+    /// the one case that heuristic got backwards — everything above 1%
+    /// happened to look "correct" purely by accident, which is why it went
+    /// unnoticed. Clauddy's equivalent code (a separate, independent
+    /// implementation against the same endpoint) also takes the value as-is
+    /// with no rescaling, which matches what the live response shows.
     static func percent(_ raw: Double?) -> Int {
         guard let raw else { return 0 }
-        let pct = raw <= 1.0 ? raw * 100 : raw
-        return Int(pct.rounded())
+        return Int(raw.rounded())
     }
 
     static func resetDescription(_ isoString: String?) -> String {
