@@ -37,8 +37,9 @@ icon that updates on its own.
   (everything the live API doesn't report): a by-model token breakdown over
   the last 7 days, today/month totals, tokens/min throughput, a live status
   line (`● editing`, `● running`, `● idle`, `● sleeping`, ...) inferred from
-  your most recent tool call, and a 30-day heatmap (green = light, red =
-  heavy).
+  your most recent tool call, and a 30-day heatmap with a color legend
+  (green = light, red = heavy) — toggle the heatmap on/off from the
+  dropdown independently of the rest.
 - **Auto-refresh every 60 seconds**, plus a manual "Refresh now" menu item.
 - **No Dock icon** — pure menu bar utility (`LSUIElement` behavior via
   `NSApplication.ActivationPolicy.accessory`).
