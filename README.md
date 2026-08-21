@@ -9,7 +9,7 @@ No Electron, no background daemon, no third-party dependencies. A small
 Swift Package (`swift build`), running as a plain `NSStatusItem`.
 
 <p align="center">
-  <img src="docs/screenshot.svg" width="680" alt="Full ClaudeUsageBar dropdown: account, session/weekly bars, by-model breakdown, today/month/throughput, 30-day heatmap with legend, and the language/alerts/heatmap toggles">
+  <img src="docs/menu-mockup.svg" width="680" alt="Full ClaudeUsageBar dropdown: account, session/weekly bars, by-model breakdown, today/month/throughput, 30-day heatmap with legend, and the language/alerts/heatmap toggles">
   <br>
   <sub>Illustrative mockup with sample data — not a live screenshot.</sub>
 </p>
