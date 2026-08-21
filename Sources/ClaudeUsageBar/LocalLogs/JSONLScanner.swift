@@ -32,9 +32,12 @@ actor JSONLScanner {
     }
 
     private var fileCache: [String: CachedFile] = [:]
-    private let projectsDir = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".claude/projects")
 
-    func scan() -> LocalUsageSnapshot {
+    /// `fileCache` is keyed by absolute path, so switching `profile` between
+    /// calls just walks a different directory — no cross-profile collision,
+    /// no cache to invalidate.
+    func scan(profile: AccountProfile) -> LocalUsageSnapshot {
+        let projectsDir = URL(fileURLWithPath: CredentialsStore.projectsDir(for: profile))
         let now = Date()
         let calendar = Calendar.current
         let todayStart = calendar.startOfDay(for: now)
@@ -56,7 +59,7 @@ actor JSONLScanner {
         var newestFile: URL?
         var newestMtime: Date?
 
-        let files = walk(mtimeCutoff: scanCutoff)
+        let files = walk(projectsDir, mtimeCutoff: scanCutoff)
         for (file, mtime) in files {
             if mtime > (newestMtime ?? .distantPast) {
                 newestMtime = mtime
@@ -105,7 +108,7 @@ actor JSONLScanner {
     /// one without re-`stat`ing — a file untouched since before the window
     /// can't contain entries inside it, so skipping it avoids opening files
     /// that don't matter.
-    private func walk(mtimeCutoff: Date) -> [(url: URL, mtime: Date)] {
+    private func walk(_ projectsDir: URL, mtimeCutoff: Date) -> [(url: URL, mtime: Date)] {
         guard let enumerator = FileManager.default.enumerator(
             at: projectsDir,
             includingPropertiesForKeys: [.contentModificationDateKey],

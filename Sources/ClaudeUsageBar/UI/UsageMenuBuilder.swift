@@ -28,6 +28,7 @@ struct MenuContent {
     var usage: UsageResponse?
     var error: UsageErrorReason?
     var localUsage: LocalUsageSnapshot?
+    var activeProfileID = AccountProfile.default.id
 }
 
 /// Builds the `NSMenu` shown when the status item is clicked. Pure
@@ -43,7 +44,10 @@ enum UsageMenuBuilder {
         quitAction: Selector,
         languageAction: Selector,
         alertsAction: Selector,
-        heatmapAction: Selector
+        heatmapAction: Selector,
+        switchProfileAction: Selector,
+        addAccountAction: Selector,
+        installShellHookAction: Selector
     ) -> NSMenu {
         let menu = NSMenu()
 
@@ -218,6 +222,38 @@ enum UsageMenuBuilder {
 
         menu.addItem(.separator())
         addSecondary(L10n.updatedAt(UsageFormatter.timestampFormat.string(from: Date())))
+
+        let accountsItem = NSMenuItem(title: L10n.accountsMenuTitle, action: nil, keyEquivalent: "")
+        let accountsMenu = NSMenu()
+        // ⌘1–⌘9 while this submenu is open — not a global hotkey (AppKit
+        // menu key equivalents only fire while their menu is showing), but
+        // enough to switch without reaching for the mouse once it's open.
+        for (index, profile) in ProfileStore.allProfiles.prefix(9).enumerated() {
+            let title = profile.isDefault ? L10n.defaultProfileLabel : profile.name
+            let item = NSMenuItem(title: title, action: switchProfileAction, keyEquivalent: "\(index + 1)")
+            item.keyEquivalentModifierMask = [.command]
+            item.target = target
+            item.representedObject = profile
+            item.state = (profile.id == content.activeProfileID) ? .on : .off
+            accountsMenu.addItem(item)
+        }
+        for profile in ProfileStore.allProfiles.dropFirst(9) {
+            let title = profile.isDefault ? L10n.defaultProfileLabel : profile.name
+            let item = NSMenuItem(title: title, action: switchProfileAction, keyEquivalent: "")
+            item.target = target
+            item.representedObject = profile
+            item.state = (profile.id == content.activeProfileID) ? .on : .off
+            accountsMenu.addItem(item)
+        }
+        accountsMenu.addItem(.separator())
+        let addAccountItem = NSMenuItem(title: L10n.addAccountTitle, action: addAccountAction, keyEquivalent: "")
+        addAccountItem.target = target
+        accountsMenu.addItem(addAccountItem)
+        let installHookItem = NSMenuItem(title: L10n.installShellHookTitle, action: installShellHookAction, keyEquivalent: "")
+        installHookItem.target = target
+        accountsMenu.addItem(installHookItem)
+        accountsItem.submenu = accountsMenu
+        menu.addItem(accountsItem)
 
         let languageItem = NSMenuItem(title: L10n.languageMenuTitle, action: nil, keyEquivalent: "")
         let languageMenu = NSMenu()

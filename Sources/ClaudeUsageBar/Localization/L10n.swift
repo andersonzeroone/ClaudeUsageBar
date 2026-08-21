@@ -81,6 +81,64 @@ enum L10n {
     static var refreshNow: String { pick(pt: "Atualizar agora", en: "Refresh now") }
     static var quit: String { pick(pt: "Sair", en: "Quit") }
     static var languageMenuTitle: String { pick(pt: "Idioma", en: "Language") }
+    static var cancelButton: String { pick(pt: "Cancelar", en: "Cancel") }
+    static var continueButton: String { pick(pt: "Continuar", en: "Continue") }
+
+    // MARK: Accounts / profiles
+
+    static var accountsMenuTitle: String { pick(pt: "Contas", en: "Accounts") }
+    static var defaultProfileLabel: String { pick(pt: "Padrão (CLI)", en: "Default (CLI)") }
+    static var addAccountTitle: String { pick(pt: "Adicionar conta…", en: "Add account…") }
+    static var addAccountNicknameTitle: String { pick(pt: "Nome da conta", en: "Account nickname") }
+    static var addAccountNicknameBody: String {
+        pick(pt: "Como você quer chamar essa conta? (ex: Pessoal)", en: "What should this account be called? (e.g. Personal)")
+    }
+    static var addAccountNicknamePlaceholder: String { pick(pt: "Pessoal", en: "Personal") }
+    static var addAccountInstructionsTitle: String { pick(pt: "Faça login no Terminal", en: "Log in from Terminal") }
+    static func addAccountInstructionsBody(name: String) -> String {
+        pick(
+            pt: "Rode esse comando no Terminal e faça login com a conta \"\(name)\". Depois volte aqui e clique em Verificar login.",
+            en: "Run this command in Terminal and log in with the \"\(name)\" account. Then come back here and click Verify login."
+        )
+    }
+    static var verifyLoginButton: String { pick(pt: "Verificar login", en: "Verify login") }
+    static var copyCommandButton: String { pick(pt: "Copiar comando", en: "Copy command") }
+    static var addAccountNotFoundTitle: String { pick(pt: "Login não encontrado", en: "Login not found") }
+    static var addAccountNotFoundBody: String {
+        pick(
+            pt: "Ainda não detectei uma conta logada nessa pasta. Confirme que rodou o comando e concluiu o login, depois tente de novo.",
+            en: "No logged-in account found in that folder yet. Make sure you ran the command and finished logging in, then try again."
+        )
+    }
+    static var tryAgainButton: String { pick(pt: "Tentar de novo", en: "Try again") }
+    static var okButton: String { "OK" }
+
+    static var installShellHookTitle: String { pick(pt: "Instalar atalhos no terminal", en: "Install terminal shortcuts") }
+    static var shellHookAddedTitle: String { pick(pt: "Atalhos instalados", en: "Shortcuts installed") }
+    static var shellHookAddedBody: String {
+        pick(
+            pt: "Abra um terminal novo (ou rode `source ~/.zshrc`) e use `claudep <apelido>` ou `claude-<apelido>` pra qualquer conta.",
+            en: "Open a new terminal (or run `source ~/.zshrc`) and use `claudep <nickname>` or `claude-<nickname>` for any account."
+        )
+    }
+    static var shellHookAlreadyPresentTitle: String { pick(pt: "Já estava instalado", en: "Already installed") }
+    static var shellHookAlreadyPresentBody: String {
+        pick(
+            pt: "Os atalhos já estão configurados no seu shell — se acabou de adicionar uma conta, abra um terminal novo pra ela aparecer.",
+            en: "Shortcuts are already set up in your shell — if you just added an account, open a new terminal for it to show up."
+        )
+    }
+    static var shellHookNoRCFileTitle: String { pick(pt: "Shell não reconhecido", en: "Shell not recognized") }
+    static var shellHookNoRCFileBody: String {
+        pick(
+            pt: "Só sei configurar zsh e bash automaticamente. Adicione isso ao arquivo de start do seu shell: source ~/.claude-usagebar/aliases.sh",
+            en: "I can only auto-configure zsh and bash. Add this to your shell's startup file: source ~/.claude-usagebar/aliases.sh"
+        )
+    }
+    static var shellHookWriteFailedTitle: String { pick(pt: "Não consegui escrever", en: "Couldn't write") }
+    static var shellHookWriteFailedBody: String {
+        pick(pt: "Verifique as permissões do arquivo do seu shell e tente de novo.", en: "Check your shell rc file's permissions and try again.")
+    }
 
     // MARK: Alerts
 
