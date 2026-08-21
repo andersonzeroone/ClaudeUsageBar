@@ -1,21 +1,48 @@
 import Foundation
 
-/// Persists the custom account profiles the user has added (via the
-/// account-switcher UI), plus which one is active. The default profile
-/// (`AccountProfile.default`) is never stored — it always exists
-/// implicitly, same idea as claude-switch's implicit "personal".
+/// Persists the custom account profiles the user has added, plus which one
+/// is active — in a shared JSON file (`~/.claude-usagebar/profiles.json`),
+/// not `UserDefaults`. `UserDefaults.standard` is isolated per executable
+/// name for an unbundled binary like this one, confirmed empirically: a
+/// differently-named test binary saw an empty profile list even with real
+/// data saved by the app. A companion CLI tool is a *separate* binary, so
+/// anything meant to be visible to both has to live in a file both actually
+/// read, not a per-process preferences domain.
+///
+/// The default profile (`AccountProfile.default`) is never stored — it
+/// always exists implicitly, same idea as claude-switch's implicit
+/// "personal".
 enum ProfileStore {
-    private static let profilesKey = "ClaudeUsageBar.profiles"
-    private static let activeProfileIDKey = "ClaudeUsageBar.activeProfileID"
+    static var storePath: String {
+        (NSHomeDirectory() as NSString).appendingPathComponent(".claude-usagebar/profiles.json")
+    }
+
+    private struct StoredState: Codable {
+        var profiles: [AccountProfile] = []
+        var activeProfileID: UUID?
+    }
+
+    private static func load() -> StoredState {
+        migrateFromUserDefaultsIfNeeded()
+        guard let data = FileManager.default.contents(atPath: storePath),
+              let state = try? JSONDecoder().decode(StoredState.self, from: data)
+        else { return StoredState() }
+        return state
+    }
+
+    private static func save(_ state: StoredState) {
+        guard let data = try? JSONEncoder().encode(state) else { return }
+        let dir = (storePath as NSString).deletingLastPathComponent
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        try? data.write(to: URL(fileURLWithPath: storePath), options: .atomic)
+    }
 
     static var customProfiles: [AccountProfile] {
-        get {
-            guard let data = UserDefaults.standard.data(forKey: profilesKey) else { return [] }
-            return (try? JSONDecoder().decode([AccountProfile].self, from: data)) ?? []
-        }
+        get { load().profiles }
         set {
-            guard let data = try? JSONEncoder().encode(newValue) else { return }
-            UserDefaults.standard.set(data, forKey: profilesKey)
+            var state = load()
+            state.profiles = newValue
+            save(state)
         }
     }
 
@@ -24,12 +51,14 @@ enum ProfileStore {
 
     static var activeProfile: AccountProfile {
         get {
-            guard let idString = UserDefaults.standard.string(forKey: activeProfileIDKey),
-                  let id = UUID(uuidString: idString)
-            else { return .default }
+            guard let id = load().activeProfileID else { return .default }
             return allProfiles.first { $0.id == id } ?? .default
         }
-        set { UserDefaults.standard.set(newValue.id.uuidString, forKey: activeProfileIDKey) }
+        set {
+            var state = load()
+            state.activeProfileID = newValue.id
+            save(state)
+        }
     }
 
     static func add(_ profile: AccountProfile) {
@@ -41,5 +70,23 @@ enum ProfileStore {
     static func remove(id: UUID) {
         customProfiles.removeAll { $0.id == id }
         if activeProfile.id == id { activeProfile = .default }
+    }
+
+    /// One-time import from the old `UserDefaults`-backed store, so
+    /// profiles added before this file-based version shipped aren't lost.
+    /// Only runs while the new file doesn't exist yet and there's actually
+    /// something to bring over — once the file exists, it's the sole
+    /// source of truth and this never runs again.
+    private static func migrateFromUserDefaultsIfNeeded() {
+        guard !FileManager.default.fileExists(atPath: storePath) else { return }
+        guard let data = UserDefaults.standard.data(forKey: "ClaudeUsageBar.profiles"),
+              let oldProfiles = try? JSONDecoder().decode([AccountProfile].self, from: data),
+              !oldProfiles.isEmpty
+        else { return }
+        var activeID: UUID?
+        if let idString = UserDefaults.standard.string(forKey: "ClaudeUsageBar.activeProfileID") {
+            activeID = UUID(uuidString: idString)
+        }
+        save(StoredState(profiles: oldProfiles, activeProfileID: activeID))
     }
 }
