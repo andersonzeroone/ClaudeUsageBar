@@ -188,6 +188,60 @@ no `sudo`, no system-wide changes, fully reversible.
   logged-in Claude account — there's no way to read someone else's
   credentials or usage through this app.
 
+## Troubleshooting
+
+**The app shows the wrong account, or a % that doesn't match what you're
+using.** The app only ever shows the profile currently active in the
+**Contas** (Accounts) submenu — by default that's the `claude` CLI's own
+default login (`~/.claude`), which may not be the account you actually work
+in day to day (e.g. a work login on the CLI vs. a personal account you use
+elsewhere). Switch profiles from that submenu, or add the right one via
+**Contas → Adicionar conta…** if it isn't set up yet. The app reads exactly
+what's logged in — if the number looks wrong, check which account is
+actually authenticated for the active profile (`claude` in Terminal, or
+`CLAUDE_CONFIG_DIR=<profile dir> claude` for a custom one).
+
+**A newly added account has no "By model" section, throughput, or heatmap.**
+Those come from local session logs (`<profile dir>/projects/**/*.jsonl`),
+which only get created the first time you actually *use* Claude Code inside
+that profile — logging in alone doesn't write any. Run
+`CLAUDE_CONFIG_DIR=<profile dir> claude` in any folder, send at least one
+message, then hit **Refresh now**. The live session/weekly % isn't affected
+by this — that always comes straight from the API.
+
+**"Login not found" when clicking Verify login.** Make sure the `claude`
+process in Terminal actually finished the OAuth flow (opened the browser
+link, logged in there, and returned to a normal prompt) before verifying —
+a process still sitting at the login step hasn't written a credential yet.
+The dialog lets you retry as many times as needed.
+
+**Rebuilt from source but the running app still behaves like the old
+version.** `./install-agent.sh` always deploys whatever's in
+`./claude-usagebar` at the repo root — and only `./build.sh` refreshes that
+file. Running `swift build -c release` directly updates
+`.build/release/ClaudeUsageBar` but leaves the deployed copy untouched, so
+`install-agent.sh` silently redeploys stale code with no error. Always run
+`./build.sh` (not a bare `swift build`) before `./install-agent.sh`.
+
+**"Session expired" or "Couldn't read credentials from the Keychain."** The
+OAuth token expired, or `claude` was never logged in for that profile. Run
+`claude` (or `CLAUDE_CONFIG_DIR=<profile dir> claude` for a custom profile)
+in Terminal to (re-)authenticate, then hit **Refresh now** — this app never
+tries to refresh the token itself, on purpose (see
+[Privacy & security](#privacy--security)).
+
+**macOS keeps asking for Keychain access.** Expected for an unsigned binary
+— click **Allow** (or **Always Allow**). It can reappear after every
+rebuild, since a new build is technically a different binary as far as
+Gatekeeper is concerned.
+
+**(Maintainers) Pushed a new `docs/*.svg` but the README still shows the old
+one on GitHub.** `raw.githubusercontent.com` caches by file path for up to 5
+minutes and can serve stale content from a different CDN edge than the one
+that already refreshed — a cache-busting query string doesn't help, since
+the cache key ignores it. The fix that actually works: give the file a new
+name (new cache key everywhere) rather than waiting out the cache.
+
 ## Limitations
 
 - Anthropic/Claude only — for other providers (OpenAI, Z.AI, OpenRouter,
