@@ -9,7 +9,7 @@ No Electron, no background daemon, no third-party dependencies. A small
 Swift Package (`swift build`), running as a plain `NSStatusItem`.
 
 <p align="center">
-  <img src="docs/screenshot.svg" width="680" alt="Menu bar gauge icon and dropdown showing account, plan, and 5h/weekly usage bars">
+  <img src="docs/screenshot.svg" width="680" alt="Full ClaudeUsageBar dropdown: account, session/weekly bars, by-model breakdown, today/month/throughput, 30-day heatmap with legend, and the language/alerts/heatmap toggles">
   <br>
   <sub>Illustrative mockup with sample data — not a live screenshot.</sub>
 </p>
@@ -18,35 +18,31 @@ Swift Package (`swift build`), running as a plain `NSStatusItem`.
 
 Claude Code CLI already tracks your usage internally, but the only way to see
 it is to ask the assistant or dig through the CLI. This app surfaces the same
-data — account identity and 5h/7d rate-limit usage — as a glanceable menu bar
-icon that updates on its own.
+data — account identity, 5h/7d rate-limit usage, and a local breakdown of
+where your tokens went — as a glanceable menu bar icon that updates on its
+own.
 
 ## Features
 
-- **Native menu bar icon** — SF Symbol gauge (`gauge.with.needle`) whose
-  needle position tracks your 5h usage percentage, the same idiom macOS uses
-  for its own battery icon. Turns red automatically once you're above 90%.
-- **Account identity at a glance** — display name, email, organization, and
-  plan (e.g. `Pro`, `Max 5x`, `Max 20x`) shown at the top of the dropdown.
-- **Session (5h) and weekly (7d) usage bars**, each with a countdown to reset.
-- **Alerts** — a native macOS notification the moment session or weekly usage
-  crosses 80% or 95% (e.g. _"Your session is over 80% — now at 82%"_).
-  Re-arms automatically once usage drops back below a threshold (after a
-  reset). Toggle on/off from the dropdown — thresholds are fixed for now.
-- **Local usage analytics**, read from `~/.claude/projects` session logs
-  (everything the live API doesn't report): a by-model token breakdown over
-  the last 7 days, today/month totals, tokens/min throughput, a live status
-  line (`● editing`, `● running`, `● idle`, `● sleeping`, ...) inferred from
-  your most recent tool call, and a 30-day heatmap with a color legend
-  (green = light, red = heavy) — toggle the heatmap on/off from the
-  dropdown independently of the rest.
-- **Auto-refresh every 60 seconds**, plus a manual "Refresh now" menu item.
-- **No Dock icon** — pure menu bar utility (`LSUIElement` behavior via
-  `NSApplication.ActivationPolicy.accessory`).
-- **Optional autostart at login** via a per-user `LaunchAgent` — no `sudo`,
-  fully reversible.
-- **English / Português (BR) toggle**, from the dropdown's *Language* submenu
-  — independent of the macOS system language, persisted across restarts.
+| Feature | What it shows | Configurable? |
+|---|---|---|
+| Menu bar icon | SF Symbol gauge (`gauge.with.needle`), needle tracks 5h usage %, turns red ≥ 90% | — |
+| Account identity | Display name, email, organization, plan (`Pro`, `Max 5x`, `Max 20x`, ...) | — |
+| Session (5h) | Real % from Anthropic's own API + countdown to reset | — |
+| Weekly (7d) | Real % from Anthropic's own API + countdown to reset | — |
+| Activity status | `● editing` / `reading` / `running` / `researching` / `delegating` / `planning` / `waiting` / `idle` / `sleeping` — inferred from your most recent tool call | — |
+| By-model breakdown | Token totals per model (Opus/Sonnet/Haiku/...) over the last 7 days, from local logs | — |
+| Today / month totals | Token totals for today and the trailing 30 days, from local logs | — |
+| Throughput | Tokens/minute, averaged over the last 5 minutes | — |
+| 30-day heatmap | Colored grid, one cell per day (green = light, red = heavy) + a color legend | On/off, from the dropdown |
+| Alerts | Native macOS notification when session or weekly usage crosses 80%/95%, re-arms after a reset | On/off, from the dropdown (thresholds fixed) |
+| Language | English / Português (BR), independent of the macOS system language | *Language* submenu, persisted |
+| Auto-refresh | Live data every 60 seconds | Manual "Refresh now" item too |
+| Autostart at login | Runs as a per-user `LaunchAgent`, no Dock icon | `./install-agent.sh` |
+
+Everything above the heatmap comes straight from Anthropic's live API (the
+official %); everything from the by-model breakdown down is derived locally
+from `~/.claude/projects` session logs — see [How it works](#how-it-works).
 
 ## How it works
 

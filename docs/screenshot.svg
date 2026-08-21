@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="430" viewBox="0 0 680 430" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif">
-  <title>ClaudeUsageBar — menu bar icon and dropdown (illustrative mockup, not a live screenshot)</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="740" viewBox="0 0 740 740" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif">
+  <title>ClaudeUsageBar — full menu with local analytics, heatmap and toggles (illustrative mockup, not a live screenshot)</title>
   <defs>
     <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#3a4150"/>
@@ -11,69 +11,140 @@
   </defs>
 
   <!-- desktop backdrop -->
-  <rect x="0" y="0" width="680" height="430" rx="14" fill="url(#backdrop)"/>
+  <rect x="0" y="0" width="740" height="740" rx="14" fill="url(#backdrop)"/>
 
   <!-- menu bar -->
-  <rect x="0" y="0" width="680" height="40" rx="14" fill="#141416"/>
-  <rect x="0" y="14" width="680" height="26" fill="#141416"/>
+  <rect x="0" y="0" width="740" height="40" rx="14" fill="#141416"/>
+  <rect x="0" y="14" width="740" height="26" fill="#141416"/>
 
   <!-- generic system icons (left of ours) -->
   <g fill="#e7e7ea" opacity="0.75">
-    <path d="M486 16 a14 14 0 0 1 20 0 l-3 3 a10 10 0 0 0 -14 0 z" />
-    <path d="M490 21 a8 8 0 0 1 12 0 l-3 3 a4 4 0 0 0 -6 0 z" />
-    <circle cx="496" cy="27" r="1.6"/>
-    <rect x="518" y="16" width="20" height="10" rx="2.5" fill="none" stroke="#e7e7ea" stroke-width="1.3"/>
-    <rect x="539" y="19" width="1.6" height="4" fill="#e7e7ea"/>
-    <rect x="520" y="18" width="12" height="6" rx="1" fill="#e7e7ea"/>
+    <path d="M546 16 a14 14 0 0 1 20 0 l-3 3 a10 10 0 0 0 -14 0 z" />
+    <path d="M550 21 a8 8 0 0 1 12 0 l-3 3 a4 4 0 0 0 -6 0 z" />
+    <circle cx="556" cy="27" r="1.6"/>
+    <rect x="578" y="16" width="20" height="10" rx="2.5" fill="none" stroke="#e7e7ea" stroke-width="1.3"/>
+    <rect x="599" y="19" width="1.6" height="4" fill="#e7e7ea"/>
+    <rect x="580" y="18" width="12" height="6" rx="1" fill="#e7e7ea"/>
   </g>
 
   <!-- our status item, highlighted as "open" -->
-  <rect x="560" y="6" width="72" height="28" rx="6" fill="#ffffff" opacity="0.16"/>
-  <g transform="translate(568,12)">
+  <rect x="640" y="6" width="80" height="28" rx="6" fill="#ffffff" opacity="0.16"/>
+  <g transform="translate(648,12)">
     <circle cx="8" cy="8" r="8.5" fill="none" stroke="#f2f2f4" stroke-width="1.4"/>
     <path d="M2.5 12 A8 8 0 0 1 13.5 12" fill="none" stroke="#f2f2f4" stroke-width="1.4" stroke-linecap="round"/>
     <line x1="8" y1="8" x2="12.5" y2="4.2" stroke="#f2f2f4" stroke-width="1.6" stroke-linecap="round"/>
     <circle cx="8" cy="8" r="1.2" fill="#f2f2f4"/>
   </g>
-  <text x="590" y="24" font-size="14" font-weight="600" fill="#f2f2f4" font-variant-numeric="tabular-nums">42%</text>
+  <text x="670" y="24" font-size="14" font-weight="600" fill="#f2f2f4" font-variant-numeric="tabular-nums">42%</text>
 
   <!-- dropdown panel -->
   <g filter="url(#panelShadow)">
-    <rect x="352" y="48" width="280" height="300" rx="12" fill="#2b2b2e" stroke="#000000" stroke-opacity="0.35" stroke-width="1"/>
+    <rect x="420" y="48" width="300" height="660" rx="12" fill="#2b2b2e" stroke="#000000" stroke-opacity="0.35" stroke-width="1"/>
   </g>
 
   <g font-size="13" fill="#f2f2f4">
-    <text x="370" y="76" font-weight="600" font-size="14">Ada Lovelace</text>
-    <text x="370" y="96" font-size="12" fill="#a9a9ae">ada@example.com</text>
-    <text x="370" y="114" font-size="12" fill="#a9a9ae">Org: Example Org</text>
-    <text x="370" y="132" font-size="12" fill="#a9a9ae">Plan: Max 5x</text>
+    <!-- account -->
+    <text x="438" y="76" font-weight="600" font-size="14">Ada Lovelace</text>
+    <text x="438" y="96" font-size="12" fill="#a9a9ae">ada@example.com</text>
+    <text x="438" y="114" font-size="12" fill="#a9a9ae">Org: Example Org</text>
+    <text x="438" y="132" font-size="12" fill="#a9a9ae">Plan: Max 5x</text>
+    <text x="438" y="150" font-size="12" fill="#7fd88f">● editing</text>
 
-    <line x1="364" y1="144" x2="620" y2="144" stroke="#ffffff" stroke-opacity="0.12"/>
+    <line x1="432" y1="162" x2="708" y2="162" stroke="#ffffff" stroke-opacity="0.12"/>
 
-    <text x="370" y="166" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">
+    <!-- session -->
+    <text x="438" y="184" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">
       <tspan fill="#f2f2f4">Session (5h)  </tspan><tspan fill="#5ec269">████████</tspan><tspan fill="#5a5a5e">░░░░</tspan><tspan fill="#f2f2f4">  42%</tspan>
     </text>
-    <text x="376" y="183" font-size="12" fill="#a9a9ae">resets in 2h15m (at 18:30)</text>
+    <text x="444" y="201" font-size="12" fill="#a9a9ae">resets in 2h15m (at 18:30)</text>
 
-    <line x1="364" y1="195" x2="620" y2="195" stroke="#ffffff" stroke-opacity="0.12"/>
+    <line x1="432" y1="213" x2="708" y2="213" stroke="#ffffff" stroke-opacity="0.12"/>
 
-    <text x="370" y="217" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">
+    <!-- weekly -->
+    <text x="438" y="235" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">
       <tspan fill="#f2f2f4">Weekly (7d)  </tspan><tspan fill="#5ec269">███</tspan><tspan fill="#5a5a5e">█████████</tspan><tspan fill="#f2f2f4">  15%</tspan>
     </text>
-    <text x="376" y="234" font-size="12" fill="#a9a9ae">resets in 4d (at Mon 09:00)</text>
+    <text x="444" y="252" font-size="12" fill="#a9a9ae">resets in 4d (at Mon 09:00)</text>
 
-    <line x1="364" y1="246" x2="620" y2="246" stroke="#ffffff" stroke-opacity="0.12"/>
+    <line x1="432" y1="264" x2="708" y2="264" stroke="#ffffff" stroke-opacity="0.12"/>
 
-    <text x="370" y="266" font-size="12" fill="#a9a9ae">Updated at 14:32:10</text>
+    <!-- by model -->
+    <text x="438" y="284" font-size="12" fill="#a9a9ae">By model · 7 days</text>
+    <text x="438" y="303" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">
+      <tspan fill="#f2f2f4">Sonnet 5</tspan><tspan fill="#a9a9ae">   626.6M tok</tspan>
+    </text>
+    <text x="438" y="321" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">
+      <tspan fill="#f2f2f4">Haiku 4.5</tspan><tspan fill="#a9a9ae">   31.8M tok</tspan>
+    </text>
+    <text x="438" y="339" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">
+      <tspan fill="#f2f2f4">Sonnet 4.6</tspan><tspan fill="#a9a9ae">   2.0M tok</tspan>
+    </text>
 
-    <text x="370" y="290" font-size="13">Language</text>
-    <path d="M602 285 l5 4 l-5 4" fill="none" stroke="#a9a9ae" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- today / month / throughput -->
+    <text x="438" y="360" font-size="12" fill="#a9a9ae">Today: 112M · Month: 6288M tok</text>
+    <text x="438" y="378" font-size="12" fill="#a9a9ae">772437 tok/min</text>
 
-    <rect x="356" y="300" width="272" height="24" rx="4" fill="#0a84ff"/>
-    <text x="370" y="317" font-size="13" fill="#ffffff">Refresh now</text>
+    <!-- 30-day heatmap -->
+    <text x="438" y="399" font-size="12" fill="#a9a9ae">Last 30 days</text>
+    <g transform="translate(438,406)">
+      <!-- 10 cols x 3 rows, cell 24, gap 2 -->
+      <!-- row 0 (oldest) -->
+      <rect x="0"   y="0" width="24" height="24" rx="2" fill="#5ec269"/>
+      <rect x="26"  y="0" width="24" height="24" rx="2" fill="#f5c451"/>
+      <rect x="52"  y="0" width="24" height="24" rx="2" fill="#ffffff" opacity="0.14"/>
+      <rect x="78"  y="0" width="24" height="24" rx="2" fill="#f5924a"/>
+      <rect x="104" y="0" width="24" height="24" rx="2" fill="#5ec269"/>
+      <rect x="130" y="0" width="24" height="24" rx="2" fill="#5ec269"/>
+      <rect x="156" y="0" width="24" height="24" rx="2" fill="#f5c451"/>
+      <rect x="182" y="0" width="24" height="24" rx="2" fill="#ff6b6b"/>
+      <rect x="208" y="0" width="24" height="24" rx="2" fill="#f5924a"/>
+      <rect x="234" y="0" width="24" height="24" rx="2" fill="#5ec269"/>
+      <!-- row 1 -->
+      <rect x="0"   y="26" width="24" height="24" rx="2" fill="#f5c451"/>
+      <rect x="26"  y="26" width="24" height="24" rx="2" fill="#ffffff" opacity="0.14"/>
+      <rect x="52"  y="26" width="24" height="24" rx="2" fill="#5ec269"/>
+      <rect x="78"  y="26" width="24" height="24" rx="2" fill="#f5924a"/>
+      <rect x="104" y="26" width="24" height="24" rx="2" fill="#ff6b6b"/>
+      <rect x="130" y="26" width="24" height="24" rx="2" fill="#f5c451"/>
+      <rect x="156" y="26" width="24" height="24" rx="2" fill="#5ec269"/>
+      <rect x="182" y="26" width="24" height="24" rx="2" fill="#5ec269"/>
+      <rect x="208" y="26" width="24" height="24" rx="2" fill="#f5c451"/>
+      <rect x="234" y="26" width="24" height="24" rx="2" fill="#f5924a"/>
+      <!-- row 2 (today, rightmost) -->
+      <rect x="0"   y="52" width="24" height="24" rx="2" fill="#ffffff" opacity="0.14"/>
+      <rect x="26"  y="52" width="24" height="24" rx="2" fill="#5ec269"/>
+      <rect x="52"  y="52" width="24" height="24" rx="2" fill="#5ec269"/>
+      <rect x="78"  y="52" width="24" height="24" rx="2" fill="#f5c451"/>
+      <rect x="104" y="52" width="24" height="24" rx="2" fill="#f5924a"/>
+      <rect x="130" y="52" width="24" height="24" rx="2" fill="#5ec269"/>
+      <rect x="156" y="52" width="24" height="24" rx="2" fill="#ff6b6b"/>
+      <rect x="182" y="52" width="24" height="24" rx="2" fill="#f5924a"/>
+      <rect x="208" y="52" width="24" height="24" rx="2" fill="#f5c451"/>
+      <rect x="234" y="52" width="24" height="24" rx="2" fill="#5ec269"/>
+    </g>
 
-    <line x1="364" y1="336" x2="620" y2="336" stroke="#ffffff" stroke-opacity="0.12"/>
+    <!-- legend -->
+    <text x="438" y="497" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+      <tspan fill="#a9a9ae">light </tspan><tspan fill="#ffffff" opacity="0.3">■ </tspan><tspan fill="#5ec269">■ </tspan><tspan fill="#f5c451">■ </tspan><tspan fill="#f5924a">■ </tspan><tspan fill="#ff6b6b">■ </tspan><tspan fill="#a9a9ae"> heavy</tspan>
+    </text>
 
-    <text x="370" y="358" font-size="13">Quit</text>
+    <line x1="432" y1="510" x2="708" y2="510" stroke="#ffffff" stroke-opacity="0.12"/>
+
+    <text x="438" y="530" font-size="12" fill="#a9a9ae">Updated at 14:32:10</text>
+
+    <text x="438" y="554" font-size="13">Language</text>
+    <path d="M670 549 l5 4 l-5 4" fill="none" stroke="#a9a9ae" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="438" y="576" font-size="13"><tspan fill="#0a84ff">✓ </tspan>Alerts (80% / 95%)</text>
+    <text x="438" y="598" font-size="13"><tspan fill="#0a84ff">✓ </tspan>30-day heatmap</text>
+
+    <line x1="432" y1="610" x2="708" y2="610" stroke="#ffffff" stroke-opacity="0.12"/>
+
+    <rect x="424" y="620" width="288" height="24" rx="4" fill="#0a84ff"/>
+    <text x="438" y="637" font-size="13" fill="#ffffff">Refresh now</text>
+
+    <line x1="432" y1="656" x2="708" y2="656" stroke="#ffffff" stroke-opacity="0.12"/>
+
+    <text x="438" y="678" font-size="13">Quit</text>
   </g>
 </svg>
