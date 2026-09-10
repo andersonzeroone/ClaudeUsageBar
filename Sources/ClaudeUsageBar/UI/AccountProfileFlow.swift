@@ -50,6 +50,12 @@ enum AccountProfileFlow {
                 return nil
             case .verify:
                 if CredentialsStore.readAccount(for: candidate) != nil {
+                    // CLAUDE_CONFIG_DIR isolates everything, not just auth
+                    // — a brand-new profile has no plugins, MCP servers, or
+                    // skills configured yet. Only ever writes into
+                    // `candidate`'s own directory, never `.default`'s.
+                    let sync = ProfileSync.syncCustomizations(from: .default, into: candidate)
+                    showSyncResult(sync)
                     return candidate
                 }
                 if !showNotFoundRetry() { return nil }
@@ -127,6 +133,18 @@ enum AccountProfileFlow {
         alert.addButton(withTitle: L10n.tryAgainButton)
         alert.addButton(withTitle: L10n.cancelButton)
         return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    /// Silent when there's nothing worth mentioning (no plugins configured
+    /// on the reference profile at all) — only speaks up when something was
+    /// actually copied.
+    private static func showSyncResult(_ sync: ProfileSync.Result) {
+        guard sync.copiedPlugins || sync.copiedSkillsAgentsRules || !sync.mergedMCPServers.isEmpty else { return }
+        let alert = NSAlert()
+        alert.messageText = L10n.profileSyncTitle
+        alert.informativeText = L10n.profileSyncBody(merged: sync.mergedMCPServers)
+        alert.addButton(withTitle: L10n.okButton)
+        alert.runModal()
     }
 
     /// `~/.claude-profiles/<slug>`, de-duplicated against existing custom

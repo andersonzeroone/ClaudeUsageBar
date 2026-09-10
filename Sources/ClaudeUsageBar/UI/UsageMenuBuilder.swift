@@ -225,12 +225,39 @@ enum UsageMenuBuilder {
 
         let accountsItem = NSMenuItem(title: L10n.accountsMenuTitle, action: nil, keyEquivalent: "")
         let accountsMenu = NSMenu()
+
+        // Flags profiles that are logged in under the *same* Claude
+        // account — the usual cause is running a bare `claude` (no
+        // CLAUDE_CONFIG_DIR) by habit, which silently overwrites the
+        // default profile's login with whatever account you pick, even if
+        // that's meant to be a different profile's account. Reading every
+        // profile's identity here (not just the active one) is the only
+        // way to catch this — it's cheap (a handful of file/Keychain
+        // reads at most) since this submenu is rebuilt on every render
+        // anyway.
+        var profilesByEmail: [String: [AccountProfile]] = [:]
+        for profile in ProfileStore.allProfiles {
+            guard let email = CredentialsStore.readAccount(for: profile)?.emailAddress else { continue }
+            profilesByEmail[email, default: []].append(profile)
+        }
+        let duplicatedProfileIDs = Set(profilesByEmail.values.filter { $0.count > 1 }.flatMap { $0.map(\.id) })
+        if !duplicatedProfileIDs.isEmpty {
+            let warning = NSMenuItem(title: L10n.duplicateAccountWarning, action: nil, keyEquivalent: "")
+            warning.isEnabled = false
+            accountsMenu.addItem(warning)
+            accountsMenu.addItem(.separator())
+        }
+
+        func accountTitle(_ profile: AccountProfile) -> String {
+            let base = profile.isDefault ? L10n.defaultProfileLabel : profile.name
+            return duplicatedProfileIDs.contains(profile.id) ? "⚠️ \(base)" : base
+        }
+
         // ⌘1–⌘9 while this submenu is open — not a global hotkey (AppKit
         // menu key equivalents only fire while their menu is showing), but
         // enough to switch without reaching for the mouse once it's open.
         for (index, profile) in ProfileStore.allProfiles.prefix(9).enumerated() {
-            let title = profile.isDefault ? L10n.defaultProfileLabel : profile.name
-            let item = NSMenuItem(title: title, action: switchProfileAction, keyEquivalent: "\(index + 1)")
+            let item = NSMenuItem(title: accountTitle(profile), action: switchProfileAction, keyEquivalent: "\(index + 1)")
             item.keyEquivalentModifierMask = [.command]
             item.target = target
             item.representedObject = profile
@@ -238,8 +265,7 @@ enum UsageMenuBuilder {
             accountsMenu.addItem(item)
         }
         for profile in ProfileStore.allProfiles.dropFirst(9) {
-            let title = profile.isDefault ? L10n.defaultProfileLabel : profile.name
-            let item = NSMenuItem(title: title, action: switchProfileAction, keyEquivalent: "")
+            let item = NSMenuItem(title: accountTitle(profile), action: switchProfileAction, keyEquivalent: "")
             item.target = target
             item.representedObject = profile
             item.state = (profile.id == content.activeProfileID) ? .on : .off

@@ -38,6 +38,18 @@ enum CredentialsStore {
         return (configDir as NSString).appendingPathComponent(".claude.json")
     }
 
+    /// The directory holding everything *except* `.claude.json` — `plugins/`,
+    /// `settings.json`, `skills/`, `agents/`, `rules/`, and more. `~/.claude`
+    /// for the default profile (the same asymmetry `claudeJSONPath` handles:
+    /// `.claude.json` sits in the home directory directly, not inside
+    /// `~/.claude/`), or the profile's own `configDir` otherwise.
+    static func configRootDir(for profile: AccountProfile) -> String {
+        guard let configDir = profile.configDir, !configDir.isEmpty else {
+            return (NSHomeDirectory() as NSString).appendingPathComponent(".claude")
+        }
+        return configDir
+    }
+
     /// `~/.claude-profiles/<slug>/projects` for a custom profile,
     /// `~/.claude/projects` for the default one — the directory
     /// `JSONLScanner` walks for local analytics.

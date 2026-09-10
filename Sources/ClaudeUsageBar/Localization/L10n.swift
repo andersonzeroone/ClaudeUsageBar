@@ -88,6 +88,12 @@ enum L10n {
 
     static var accountsMenuTitle: String { pick(pt: "Contas", en: "Accounts") }
     static var defaultProfileLabel: String { pick(pt: "Padrão (CLI)", en: "Default (CLI)") }
+    static var duplicateAccountWarning: String {
+        pick(
+            pt: "⚠️ Duas contas com o mesmo login (rodou `claude` sem CLAUDE_CONFIG_DIR?)",
+            en: "⚠️ Two accounts share the same login (ran bare `claude` without CLAUDE_CONFIG_DIR?)"
+        )
+    }
     static var addAccountTitle: String { pick(pt: "Adicionar conta…", en: "Add account…") }
     static var addAccountNicknameTitle: String { pick(pt: "Nome da conta", en: "Account nickname") }
     static var addAccountNicknameBody: String {
@@ -138,6 +144,18 @@ enum L10n {
     static var shellHookWriteFailedTitle: String { pick(pt: "Não consegui escrever", en: "Couldn't write") }
     static var shellHookWriteFailedBody: String {
         pick(pt: "Verifique as permissões do arquivo do seu shell e tente de novo.", en: "Check your shell rc file's permissions and try again.")
+    }
+
+    static var profileSyncTitle: String { pick(pt: "Plugins configurados", en: "Plugins configured") }
+    static func profileSyncBody(merged: [String]) -> String {
+        guard !merged.isEmpty else {
+            return pick(pt: "Plugins e skills copiados da conta padrão.",
+                        en: "Plugins and skills copied from the default account.")
+        }
+        return pick(
+            pt: "Copiado da conta padrão: \(merged.joined(separator: ", ")).",
+            en: "Copied from the default account: \(merged.joined(separator: ", "))."
+        )
     }
 
     // MARK: Alerts
