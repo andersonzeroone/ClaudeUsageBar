@@ -76,6 +76,16 @@ enum ProfileSync {
     /// `settings.json` — merges those two keys only, so anything
     /// profile-specific already in the target's file (e.g. `theme`) is
     /// left alone.
+    /// `hooks` is the one settings.json key deliberately left alone: the
+    /// default profile's own hooks are generated with paths baked in
+    /// (e.g. `~/.claude/hooks/...`) that would point at the *source*
+    /// profile's directory if copied verbatim into another one. Every
+    /// other top-level key — `statusLine`, `enabledPlugins`,
+    /// `extraKnownMarketplaces`, `theme`, `tui`, `permissions`,
+    /// `agentPushNotifEnabled`, anything added later — is copied wholesale,
+    /// overwriting the target's existing value.
+    private static let unsafeSettingsKeys: Set<String> = ["hooks"]
+
     private static func mergeSettings(sourceDir: String, targetDir: String) {
         let sourcePath = (sourceDir as NSString).appendingPathComponent("settings.json")
         let targetPath = (targetDir as NSString).appendingPathComponent("settings.json")
@@ -88,8 +98,9 @@ enum ProfileSync {
            let decoded = (try? JSONSerialization.jsonObject(with: targetData)) as? [String: Any] {
             targetJSON = decoded
         }
-        if let enabledPlugins = sourceJSON["enabledPlugins"] { targetJSON["enabledPlugins"] = enabledPlugins }
-        if let marketplaces = sourceJSON["extraKnownMarketplaces"] { targetJSON["extraKnownMarketplaces"] = marketplaces }
+        for (key, value) in sourceJSON where !unsafeSettingsKeys.contains(key) {
+            targetJSON[key] = value
+        }
 
         guard let outData = try? JSONSerialization.data(withJSONObject: targetJSON, options: [.prettyPrinted]) else { return }
         try? outData.write(to: URL(fileURLWithPath: targetPath), options: .atomic)
