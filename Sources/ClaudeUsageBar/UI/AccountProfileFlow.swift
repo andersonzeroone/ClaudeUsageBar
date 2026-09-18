@@ -139,7 +139,7 @@ enum AccountProfileFlow {
     /// on the reference profile at all) — only speaks up when something was
     /// actually copied.
     private static func showSyncResult(_ sync: ProfileSync.Result) {
-        guard sync.copiedPlugins || sync.copiedSkillsAgentsRules || !sync.mergedMCPServers.isEmpty else { return }
+        guard sync.copiedPlugins || sync.copiedSkillsAgents || !sync.mergedMCPServers.isEmpty else { return }
         let alert = NSAlert()
         alert.messageText = L10n.profileSyncTitle
         alert.informativeText = L10n.profileSyncBody(merged: sync.mergedMCPServers)

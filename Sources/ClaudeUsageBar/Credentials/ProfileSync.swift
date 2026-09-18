@@ -1,7 +1,8 @@
 import Foundation
 
-/// Copies shared customization — plugins, MCP servers, skills, agents,
-/// rules — from a reference profile into another one.
+/// Copies shared customization — plugins, MCP servers, skills, agents —
+/// from a reference profile into another one. (`rules/` is intentionally
+/// excluded — see `copyCustomizationDirs`.)
 ///
 /// `CLAUDE_CONFIG_DIR` isolates *everything*, not just auth: a brand-new
 /// profile starts with none of the plugins/MCP servers/skills configured on
@@ -26,7 +27,7 @@ import Foundation
 enum ProfileSync {
     struct Result {
         var copiedPlugins = false
-        var copiedSkillsAgentsRules = false
+        var copiedSkillsAgents = false
         var mergedMCPServers: [String] = []
     }
 
@@ -40,28 +41,61 @@ enum ProfileSync {
         result.copiedPlugins = copyPlugins(sourceDir: sourceDir, targetDir: targetDir)
         mergeSettings(sourceDir: sourceDir, targetDir: targetDir)
         result.mergedMCPServers = mergeMCPServers(source: source, target: target)
-        result.copiedSkillsAgentsRules = copyCustomizationDirs(sourceDir: sourceDir, targetDir: targetDir)
+        result.copiedSkillsAgents = copyCustomizationDirs(sourceDir: sourceDir, targetDir: targetDir)
 
         return result
     }
 
-    /// `plugins/` wholesale — a fresh login already scaffolds a near-empty
-    /// one, so the target's copy is removed first rather than merged.
+    /// `plugins/` entry by entry — a fresh login already scaffolds a near-empty
+    /// one, so each entry is removed before being replaced rather than merged.
+    ///
+    /// `plugins/cache/` is skipped: it is regenerable — Claude Code refills it
+    /// on demand from `marketplaces/` — and by far the biggest thing in there
+    /// (checked out git repos plus leftover `temp_git_*` dirs), so replicating
+    /// it into every profile only burns disk.
+    private static let skippedPluginEntries: Set<String> = ["cache"]
+
     private static func copyPlugins(sourceDir: String, targetDir: String) -> Bool {
         let src = (sourceDir as NSString).appendingPathComponent("plugins")
         let dst = (targetDir as NSString).appendingPathComponent("plugins")
-        guard FileManager.default.fileExists(atPath: src) else { return false }
-        try? FileManager.default.removeItem(atPath: dst)
-        try? FileManager.default.copyItem(atPath: src, toPath: dst)
-        return FileManager.default.fileExists(atPath: dst)
+        guard FileManager.default.fileExists(atPath: src),
+              let entries = try? FileManager.default.contentsOfDirectory(atPath: src)
+        else { return false }
+
+        try? FileManager.default.createDirectory(atPath: dst, withIntermediateDirectories: true)
+        var copiedAny = false
+        for entry in entries where !skippedPluginEntries.contains(entry) {
+            let entrySrc = (src as NSString).appendingPathComponent(entry)
+            let entryDst = (dst as NSString).appendingPathComponent(entry)
+            try? FileManager.default.removeItem(atPath: entryDst)
+            copiedAny = cloneItem(atPath: entrySrc, toPath: entryDst) || copiedAny
+        }
+        return copiedAny
     }
 
-    /// `skills/`, `agents/`, `rules/` — personal customization, not
-    /// account-specific, so a straight copy (not a merge) is correct; a
-    /// brand-new profile doesn't have these directories yet.
+    /// APFS copy-on-write clone: returns immediately and consumes no extra
+    /// disk until one side is written to, where `copyItem` duplicates every
+    /// byte. Falls back to a plain copy when `clonefile` can't be used
+    /// (non-APFS volume, or a cross-filesystem copy).
+    private static func cloneItem(atPath src: String, toPath dst: String) -> Bool {
+        if clonefile(src, dst, 0) == 0 { return true }
+        return (try? FileManager.default.copyItem(atPath: src, toPath: dst)) != nil
+    }
+
+    /// `skills/` and `agents/` — personal customization, not account-specific,
+    /// so a straight copy (not a merge) is correct; a brand-new profile doesn't
+    /// have these directories yet.
+    ///
+    /// `rules/` is deliberately NOT copied: Claude Code reads the default
+    /// profile's `~/.claude/rules/` *in addition to* the active profile's own,
+    /// in the same session. Copying it therefore doesn't replicate the rules,
+    /// it loads every one of them twice into the system prompt — measured at
+    /// ~35KB (~9k tokens) per turn, with the two copies free to drift apart and
+    /// contradict each other. Leaving `~/.claude/rules/` as the single source
+    /// already reaches every profile.
     private static func copyCustomizationDirs(sourceDir: String, targetDir: String) -> Bool {
         var copiedAny = false
-        for dir in ["skills", "agents", "rules"] {
+        for dir in ["skills", "agents"] {
             let src = (sourceDir as NSString).appendingPathComponent(dir)
             let dst = (targetDir as NSString).appendingPathComponent(dir)
             guard FileManager.default.fileExists(atPath: src) else { continue }
