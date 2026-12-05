@@ -29,6 +29,7 @@ enum ProfileSync {
         var copiedPlugins = false
         var copiedSkillsAgents = false
         var mergedMCPServers: [String] = []
+        var removedMCPServers: [String] = []
     }
 
     @discardableResult
@@ -40,7 +41,7 @@ enum ProfileSync {
 
         result.copiedPlugins = copyPlugins(sourceDir: sourceDir, targetDir: targetDir)
         mergeSettings(sourceDir: sourceDir, targetDir: targetDir)
-        result.mergedMCPServers = mergeMCPServers(source: source, target: target)
+        (result.mergedMCPServers, result.removedMCPServers) = mergeMCPServers(source: source, target: target)
         result.copiedSkillsAgents = copyCustomizationDirs(sourceDir: sourceDir, targetDir: targetDir)
 
         return result
@@ -140,21 +141,40 @@ enum ProfileSync {
         try? outData.write(to: URL(fileURLWithPath: targetPath), options: .atomic)
     }
 
-    /// Merges every entry in `source`'s `.claude.json` `mcpServers` into
-    /// `target`'s — no filtering. Entries already in the target with the
-    /// same name are overwritten by the source's version.
-    private static func mergeMCPServers(source: AccountProfile, target: AccountProfile) -> [String] {
+    /// Names of the MCP servers the last sync copied into a profile, kept in
+    /// that profile's own dir (not inside `.claude.json`, which Claude Code
+    /// owns and rewrites).
+    private static let syncedMCPStateFile = ".claude-accounts-synced-mcp.json"
+
+    /// Mirrors `source`'s `.claude.json` `mcpServers` into `target`'s — no
+    /// filtering. Entries already in the target with the same name are
+    /// overwritten by the source's version. A server that an earlier sync
+    /// copied over and that is now gone from the source is removed from the
+    /// target too; servers added directly to the target are never touched.
+    /// Returns `(merged, removed)`.
+    private static func mergeMCPServers(source: AccountProfile, target: AccountProfile) -> ([String], [String]) {
         let sourcePath = CredentialsStore.claudeJSONPath(for: source)
         let targetPath = CredentialsStore.claudeJSONPath(for: target)
+        let statePath = (CredentialsStore.configRootDir(for: target) as NSString)
+            .appendingPathComponent(syncedMCPStateFile)
+        // Source unreadable → do nothing (in particular, remove nothing).
         guard let sourceData = FileManager.default.contents(atPath: sourcePath),
-              let sourceJSON = (try? JSONSerialization.jsonObject(with: sourceData)) as? [String: Any],
-              let servers = sourceJSON["mcpServers"] as? [String: Any]
-        else { return [] }
+              let sourceJSON = (try? JSONSerialization.jsonObject(with: sourceData)) as? [String: Any]
+        else { return ([], []) }
+        let servers = (sourceJSON["mcpServers"] as? [String: Any]) ?? [:]
         guard let targetData = FileManager.default.contents(atPath: targetPath),
               var targetJSON = (try? JSONSerialization.jsonObject(with: targetData)) as? [String: Any]
-        else { return [] }
+        else { return ([], []) }
+
+        let previouslySynced = FileManager.default.contents(atPath: statePath)
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String] } ?? []
 
         var targetServers = (targetJSON["mcpServers"] as? [String: Any]) ?? [:]
+        var removed: [String] = []
+        for name in previouslySynced where servers[name] == nil && targetServers[name] != nil {
+            targetServers[name] = nil
+            removed.append(name)
+        }
         var merged: [String] = []
         for (name, config) in servers {
             targetServers[name] = config
@@ -162,10 +182,14 @@ enum ProfileSync {
         }
         targetJSON["mcpServers"] = targetServers
 
-        guard let outData = try? JSONSerialization.data(withJSONObject: targetJSON, options: [.prettyPrinted]) else {
-            return merged
+        guard let outData = try? JSONSerialization.data(withJSONObject: targetJSON, options: [.prettyPrinted]),
+              (try? outData.write(to: URL(fileURLWithPath: targetPath), options: .atomic)) != nil
+        else { return ([], []) }
+
+        // Only record what was synced once the target write succeeded.
+        if let stateData = try? JSONSerialization.data(withJSONObject: merged.sorted(), options: [.prettyPrinted]) {
+            try? stateData.write(to: URL(fileURLWithPath: statePath), options: .atomic)
         }
-        try? outData.write(to: URL(fileURLWithPath: targetPath), options: .atomic)
-        return merged
+        return (merged, removed)
     }
 }
